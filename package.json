@@ -1,0 +1,26 @@
+{
+  "name": "blipp_v2",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend",
+    "packages/*"
+  ],
+  "scripts": {
+    "db:generate": "yarn workspace @blipp/db generate",
+    "db:migrate": "yarn workspace @blipp/db migrate:deploy",
+    "db:migrate:dev": "yarn workspace @blipp/db migrate:dev",
+    "db:seed": "yarn workspace @blipp/db seed",
+    "db:create-initial-users": "yarn workspace @blipp/db create-initial-users",
+    "docker:db:migrate": "docker compose exec backend yarn workspace @blipp/db migrate:deploy",
+    "docker:db:seed": "docker compose exec backend yarn workspace @blipp/db seed",
+    "docker:db:create-initial-users": "docker compose exec backend yarn workspace @blipp/db create-initial-users",
+    "docker:db:psql": "docker compose exec db sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'",
+    "docker:db:reset": "docker compose down -v && docker compose up -d"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": ""
+}

@@ -1,0 +1,12 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+
+# Uploads
+/uploads_staging/tools/*
+/uploads/tools/*
+/uploads_staging/wishes/*
+/uploads/wishes/*
+!/uploads/tools/missing_tool.jpg
+!/uploads_staging/tools/missing_tool.jpg

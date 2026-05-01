@@ -1,0 +1,208 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-arm64-openssl-1.1.x"]
+  output        = "../generated/client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Tool {
+  id                          Int               @id @default(autoincrement())
+  name                        String            @unique
+  description                 String
+  quantity                    Int //TODO: Should probably be totalQuantity and currentQuantity
+  imagePath                   String
+  commonTool                  Boolean           @default(false)
+  countTowardsAllowedQuantity Boolean           @default(true)
+  createdAt                   DateTime          @default(now())
+  specialToolId               Int?
+  specialTools                SpecialTool?      @relation(fields: [specialToolId], references: [id])
+  transactions                TransactionTool[]
+  teamTools                   TeamTool[]
+  activeRentals               ActiveRental[]
+}
+
+model ActiveRental {
+  id            Int      @id @default(autoincrement())
+  toolId        Int
+  transactionId String
+  quantity      Int
+  rentedAt      DateTime @default(now())
+
+  tool        Tool        @relation(fields: [toolId], references: [id])
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+}
+
+model TeamTool {
+  id       Int    @id @default(autoincrement())
+  teamId   String
+  toolId   Int
+  quantity Int
+  team     Team   @relation(fields: [teamId], references: [id])
+  tool     Tool   @relation(fields: [toolId], references: [id])
+
+  @@unique([teamId, toolId])
+}
+
+model TransactionTool {
+  id            Int         @id @default(autoincrement())
+  transactionId String
+  toolId        Int
+  quantity      Int
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  tool          Tool        @relation(fields: [toolId], references: [id])
+
+  @@unique([transactionId, toolId])
+}
+
+model SpecialTool {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  commonTool Boolean  @default(false)
+  tools      Tool[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Transaction {
+  id            String            @id @default(uuid())
+  teamId        String
+  renterId      String
+  userId        String?
+  isRenting     Boolean
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  tools         TransactionTool[]
+  team          Team              @relation(fields: [teamId], references: [id])
+  renter        Renter            @relation(fields: [renterId], references: [id])
+  user          User?             @relation(fields: [userId], references: [id])
+  activeRentals ActiveRental[]
+}
+
+model WishTransaction {
+  id        String                 @id @default(uuid())
+  teamId    String
+  remarkId  String?
+  isLoan    Boolean
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  wishes    Wish[]
+  team      Team                   @relation(fields: [teamId], references: [id])
+  remark    WishTransactionRemark? @relation(fields: [remarkId], references: [id])
+}
+
+model WishTransactionRemark {
+  id           String            @id @default(uuid())
+  teamId       String
+  remark       String
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  team         Team              @relation(fields: [teamId], references: [id])
+  transactions WishTransaction[]
+}
+
+model LoanedWish {
+  id        String   @id @default(uuid())
+  wishId    String   @unique
+  loanedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  wish      Wish     @relation(fields: [wishId], references: [id])
+}
+
+model Auth {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      AuthRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  role         UserRole
+  transactions Transaction[]
+}
+
+model Team {
+  id               String                  @id @default(uuid())
+  name             String                  @unique
+  type             TeamType
+  allowedQuantity  Int                     @default(8)
+  allowedRenters   Int                     @default(4)
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  size             Int                     @default(0)
+  comment          String?
+  renters          Renter[]
+  currentTools     TeamTool[]
+  transactions     Transaction[]
+  wishes           Wish[]
+  wishTransactions WishTransaction[]
+  remarks          WishTransactionRemark[]
+}
+
+model Renter {
+  id           String        @id
+  role         String
+  teamName     String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  team         Team          @relation(fields: [teamId], references: [id])
+  teamId       String
+  transactions Transaction[]
+}
+
+model Wish {
+  id           String            @id @default(uuid())
+  teamId       String
+  name         String
+  amount       Int
+  unit         String            @default("st")
+  givenOut     Boolean           @default(false)
+  type         WishType
+  imagePath    String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  team         Team              @relation(fields: [teamId], references: [id])
+  transactions WishTransaction[]
+  loanedWish   LoanedWish?
+}
+
+enum UserRole {
+  CC
+  CCC
+  GARDVAR
+  KLADCHEF
+}
+
+enum AuthRole {
+  ADMIN
+  CCC
+  GARDVAR
+  KLADCHEF
+}
+
+enum WishType {
+  THING
+  CLOTHES
+}
+
+enum TeamType {
+  WAGON
+  SPECIAL // TODO: Find a better name for this
+}

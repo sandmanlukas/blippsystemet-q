@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  push:
+    branches-ignore: [ master ]
+  workflow_dispatch:
+
+env:
+  DOCKER_BUILDKIT: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-engines
+
+      - name: Build backend
+        run: yarn workspace @blipp/backend build
+
+      - name: Build frontend
+        run: yarn workspace @blipp/frontend build

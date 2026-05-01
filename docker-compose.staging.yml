@@ -1,0 +1,51 @@
+services:
+  frontend_staging:
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+      args:
+        VITE_MODE: staging
+    ports:
+      - "4174:4173"
+    depends_on:
+      - backend_staging
+    environment:
+      - VITE_BACKEND_URL=http://localhost:5003
+      - VITE_WEBSOCKET_URL=ws://localhost:5003/api/websocket
+    volumes:
+      - ./frontend/.env.staging:/app/.env
+    restart: always
+
+  backend_staging:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    ports:
+      - "5003:5003"
+    depends_on:
+      - db_staging
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER_STAGING}:${POSTGRES_PASSWORD_STAGING}@db_staging:5432/${POSTGRES_DB_STAGING}
+      - DIRECT_URL=postgresql://${POSTGRES_USER_STAGING}:${POSTGRES_PASSWORD_STAGING}@db_staging:5432/${POSTGRES_DB_STAGING}
+      - API_PORT=5003
+    command: >
+      sh -c "yarn workspace @blipp/db migrate:deploy && yarn workspace @blipp/db create-initial-users && node backend/dist/index.js"
+    volumes:
+      - ./backend/uploads_staging:/app/backend/uploads
+    restart: always
+
+  db_staging:
+    image: postgres:15
+    container_name: postgres_db_staging
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER_STAGING}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD_STAGING}
+      - POSTGRES_DB=${POSTGRES_DB_STAGING}
+    volumes:
+      - ${POSTGRES_DATA_DIR_STAGING:-postgres_data_staging}:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    restart: always
+
+volumes:
+  postgres_data_staging:
